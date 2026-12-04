@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "companybrain-neo4j": {
+      "command": "neo4j-mcp",
+      "args": [
+        "--neo4j-uri", "bolt://localhost:7687",
+        "--neo4j-username", "neo4j",
+        "--neo4j-password", "companybrain",
+        "--neo4j-read-only", "true"
+      ]
+    },
+    "companybrain-neo4j-cypher": {
+      "command": "uvx",
+      "args": ["mcp-neo4j-cypher"],
+      "env": {
+        "NEO4J_URI": "bolt://localhost:7687",
+        "NEO4J_USERNAME": "neo4j",
+        "NEO4J_PASSWORD": "companybrain",
+        "NEO4J_READ_ONLY": "true"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+output/
+control/
+frames/
+recordings/
+neo4j/data/
+neo4j/logs/

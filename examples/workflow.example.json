@@ -1,0 +1,196 @@
+{
+  "schema_version": "1.0",
+  "session_id": "example-01",
+  "started_at": "2026-12-04T09:00:00+01:00",
+  "duration_s": 1180,
+  "pipeline": {
+    "capture": "event-driven, max 1 fps, window-title change triggers",
+    "ocr": "tesseract 5 on cropped regions",
+    "vlm": "none",
+    "note": "Hand-written example, not produced by a real pipeline"
+  },
+  "workflows": [
+    {
+      "name": "Review and merge a pull request requested by email",
+      "trigger": {
+        "type": "email",
+        "from": "notifications@github.com",
+        "subject": "[cb-hackathon/inventory-service] Add stock threshold alerts (PR #42)",
+        "request": "Review requested from Lena Weber on PR #42 in inventory-service",
+        "t": 8.0
+      },
+      "steps": [
+        {
+          "order": 1, "t_start": 8.0, "t_end": 31.5,
+          "application": "Webmail", "window_title": "Inbox - Webmail - Google Chrome",
+          "url": "https://mail.example.test/#inbox/18c2f",
+          "screen": "Inbox - message view", "action": "read",
+          "description": "Opens the GitHub notification asking for a review of PR #42",
+          "entities": [
+            { "type": "pull_request", "value": "#42" },
+            { "type": "repository", "value": "cb-hackathon/inventory-service" },
+            { "type": "person", "value": "Lena Weber" }
+          ]
+        },
+        {
+          "order": 2, "t_start": 31.5, "t_end": 74.0,
+          "application": "GitHub", "window_title": "Add stock threshold alerts by lweber · Pull Request #42",
+          "url": "https://github.com/cb-hackathon/inventory-service/pull/42",
+          "screen": "Pull request - conversation", "action": "read",
+          "description": "Reads the pull request description and the linked issue #37",
+          "entities": [
+            { "type": "pull_request", "value": "#42" },
+            { "type": "issue", "value": "#37" },
+            { "type": "branch", "value": "feature/stock-alerts" }
+          ]
+        },
+        {
+          "order": 3, "t_start": 74.0, "t_end": 212.0,
+          "application": "GitHub", "window_title": "Add stock threshold alerts · Files changed",
+          "url": "https://github.com/cb-hackathon/inventory-service/pull/42/files",
+          "screen": "Pull request - files changed", "action": "comment",
+          "description": "Reads the diff and adds two review comments",
+          "fields": [
+            { "label": "Review comment (alerts.py, line 18)", "value": "Could we make the threshold configurable?" },
+            { "label": "Review comment (test_alerts.py, line 5)", "value": "Nice test coverage." }
+          ],
+          "entities": [ { "type": "pull_request", "value": "#42" } ]
+        },
+        {
+          "order": 4, "t_start": 212.0, "t_end": 236.0,
+          "application": "GitHub", "window_title": "Add stock threshold alerts · Files changed",
+          "url": "https://github.com/cb-hackathon/inventory-service/pull/42/files",
+          "screen": "Pull request - submit review dialog", "action": "approve",
+          "description": "Submits the review as 'Approve' with a short summary",
+          "fields": [
+            { "label": "Review type", "value": "Approve" },
+            { "label": "Summary", "value": "LGTM, one optional suggestion" }
+          ]
+        },
+        {
+          "order": 5, "t_start": 236.0, "t_end": 259.0,
+          "application": "GitHub", "window_title": "Add stock threshold alerts by lweber · Pull Request #42",
+          "url": "https://github.com/cb-hackathon/inventory-service/pull/42",
+          "screen": "Pull request - conversation", "action": "merge",
+          "description": "Merges the pull request with 'Squash and merge'",
+          "fields": [ { "label": "Merge method", "value": "Squash and merge" } ],
+          "entities": [ { "type": "pull_request", "value": "#42" } ]
+        },
+        {
+          "order": 6, "t_start": 259.0, "t_end": 281.0,
+          "application": "GitHub", "window_title": "Stock alerts for low inventory · Issue #37",
+          "url": "https://github.com/cb-hackathon/inventory-service/issues/37",
+          "screen": "Issue - detail", "action": "read",
+          "description": "Checks that issue #37 was closed by the merge",
+          "entities": [ { "type": "issue", "value": "#37" } ]
+        },
+        {
+          "order": 7, "t_start": 281.0, "t_end": 302.0,
+          "application": "GitHub", "window_title": "Sprint board · cb-hackathon",
+          "url": "https://github.com/orgs/cb-hackathon/projects/3",
+          "screen": "Project board", "action": "move",
+          "description": "Moves the card for issue #37 from 'In review' to 'Done'",
+          "fields": [ { "label": "Status", "value": "Done" } ],
+          "entities": [ { "type": "issue", "value": "#37" } ]
+        },
+        {
+          "order": 8, "t_start": 302.0, "t_end": 338.0,
+          "application": "Webmail", "window_title": "Reply - Webmail - Google Chrome",
+          "url": "https://mail.example.test/#compose",
+          "screen": "Compose - reply", "action": "reply",
+          "description": "Replies to Lena that PR #42 is merged",
+          "fields": [ { "label": "To", "value": "lena.weber@example.test" } ],
+          "entities": [ { "type": "person", "value": "Lena Weber" } ]
+        }
+      ],
+      "outcome": "PR #42 approved and merged, issue #37 closed and moved to Done"
+    },
+    {
+      "name": "Book a business trip requested by the team lead",
+      "trigger": {
+        "type": "chat",
+        "from": "Jonas Berger (Microsoft Teams)",
+        "request": "Book train and hotel to Hamburg for the customer workshop on 15 January, cost center 4711",
+        "t": 402.0
+      },
+      "steps": [
+        {
+          "order": 1, "t_start": 402.0, "t_end": 430.0,
+          "application": "Microsoft Teams", "window_title": "Chat | Jonas Berger | Microsoft Teams",
+          "screen": "Chat - conversation", "action": "read",
+          "description": "Reads the team lead's Teams message asking to book a trip to Hamburg",
+          "entities": [
+            { "type": "person", "value": "Jonas Berger" },
+            { "type": "destination", "value": "Hamburg" },
+            { "type": "date", "value": "2027-01-15" },
+            { "type": "cost_center", "value": "4711" }
+          ]
+        },
+        {
+          "order": 2, "t_start": 430.0, "t_end": 511.0,
+          "application": "Travel portal", "window_title": "Zugsuche - Travel portal",
+          "url": "https://travel.example.test/train/search?from=Muenchen&to=Hamburg&date=2027-01-15",
+          "screen": "Train search", "action": "search",
+          "description": "Searches trains from Munich to Hamburg for 15 January",
+          "fields": [
+            { "label": "From", "value": "München Hbf" },
+            { "label": "To", "value": "Hamburg Hbf" },
+            { "label": "Date", "value": "15.01.2027" },
+            { "label": "Time", "value": "06:00" }
+          ],
+          "entities": [ { "type": "destination", "value": "Hamburg" } ]
+        },
+        {
+          "order": 3, "t_start": 511.0, "t_end": 560.0,
+          "application": "Travel portal", "window_title": "Verbindungen - Travel portal",
+          "url": "https://travel.example.test/train/results?id=88213",
+          "screen": "Train results", "action": "select",
+          "description": "Selects the 06:16 ICE and the flexible fare",
+          "fields": [
+            { "label": "Connection", "value": "ICE 1006, 06:16 - 12:05" },
+            { "label": "Fare", "value": "Flexpreis" }
+          ],
+          "entities": [ { "type": "train", "value": "ICE 1006" } ]
+        },
+        {
+          "order": 4, "t_start": 560.0, "t_end": 655.0,
+          "application": "Travel portal", "window_title": "Hotels in Hamburg - Travel portal",
+          "url": "https://travel.example.test/hotel/search?city=Hamburg&checkin=2027-01-14&checkout=2027-01-15",
+          "screen": "Hotel search", "action": "select",
+          "description": "Picks a hotel near the customer site for one night",
+          "fields": [
+            { "label": "Check-in", "value": "14.01.2027" },
+            { "label": "Check-out", "value": "15.01.2027" },
+            { "label": "Hotel", "value": "Hotel Alster Nord" }
+          ],
+          "entities": [ { "type": "hotel", "value": "Hotel Alster Nord" } ]
+        },
+        {
+          "order": 5, "t_start": 655.0, "t_end": 742.0,
+          "application": "Travel portal", "window_title": "Checkout - Travel portal",
+          "url": "https://travel.example.test/checkout",
+          "screen": "Checkout - traveler details", "action": "type",
+          "description": "Enters traveler, cost center and trip purpose and stops before payment",
+          "fields": [
+            { "label": "Traveler", "value": "Max Muster" },
+            { "label": "Cost center", "value": "4711" },
+            { "label": "Trip purpose", "value": "Customer workshop" }
+          ],
+          "entities": [ { "type": "cost_center", "value": "4711" } ]
+        },
+        {
+          "order": 6, "t_start": 742.0, "t_end": 790.0,
+          "application": "Microsoft Teams", "window_title": "Chat | Jonas Berger | Microsoft Teams",
+          "screen": "Chat - conversation", "action": "reply",
+          "description": "Replies to Jonas in Teams with the train, hotel and total price",
+          "entities": [ { "type": "person", "value": "Jonas Berger" } ]
+        }
+      ],
+      "outcome": "Train and hotel selected up to checkout, summary sent to the team lead"
+    }
+  ],
+  "excluded_segments": [
+    { "t_start": 340.0, "t_end": 398.0, "reason": "private" },
+    { "t_start": 905.0, "t_end": 960.0, "reason": "private" }
+  ]
+}

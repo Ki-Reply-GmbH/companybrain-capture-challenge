@@ -1,0 +1,3 @@
+# Starter kit only (validation, ingestion, search). Your capture pipeline brings its own dependencies.
+neo4j>=5.28,<7
+jsonschema>=4.21

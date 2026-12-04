@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ki-reply.example/companybrain/workflow.schema.json",
+  "title": "Company Brain workflow capture output",
+  "description": "What a capture pipeline writes to workflow.json at the end of a session. Text only: no images, no base64, no raw OCR dumps of private content.",
+  "type": "object",
+  "required": ["schema_version", "session_id", "workflows", "excluded_segments"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "session_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+      "description": "Free-form id of the recorded session, e.g. 'team07-final'."
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Optional wall-clock start of the session (ISO 8601)."
+    },
+    "duration_s": { "type": "number", "minimum": 0 },
+    "pipeline": {
+      "type": "object",
+      "description": "Optional, free-form description of the configuration that produced this file (capture policy, models). Not used for search.",
+      "additionalProperties": true
+    },
+    "workflows": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/workflow" }
+    },
+    "excluded_segments": {
+      "type": "array",
+      "description": "Time ranges the privacy filter removed. Ranges and a reason only, never content.",
+      "items": {
+        "type": "object",
+        "required": ["t_start", "t_end"],
+        "additionalProperties": false,
+        "properties": {
+          "t_start": { "type": "number", "minimum": 0 },
+          "t_end": { "type": "number", "minimum": 0 },
+          "reason": { "type": "string", "enum": ["private", "sensitive", "unknown"] }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "shortText": { "type": "string", "maxLength": 500 },
+    "workflow": {
+      "type": "object",
+      "required": ["name", "trigger", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Human-readable name of what was done, e.g. 'Review and merge a pull request requested by email'."
+        },
+        "trigger": { "$ref": "#/$defs/trigger" },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/step" }
+        },
+        "outcome": {
+          "$ref": "#/$defs/shortText",
+          "description": "What the workflow achieved, e.g. 'PR #42 merged, issue #37 closed'."
+        }
+      }
+    },
+    "trigger": {
+      "type": ["object", "null"],
+      "description": "What started the workflow. null if no trigger was recognised.",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "enum": ["email", "notification", "chat", "calendar", "other"], "description": "chat = Teams, Slack or similar" },
+        "from": { "type": "string", "maxLength": 200 },
+        "subject": { "type": "string", "maxLength": 300 },
+        "request": {
+          "$ref": "#/$defs/shortText",
+          "description": "The ask in one sentence, e.g. 'Review PR #42 in inventory-service'."
+        },
+        "t": { "type": "number", "minimum": 0, "description": "Seconds since session start when the trigger was seen." }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["order", "t_start", "t_end", "application", "screen", "action", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "order": { "type": "integer", "minimum": 1 },
+        "t_start": { "type": "number", "minimum": 0, "description": "Seconds since session start." },
+        "t_end": { "type": "number", "minimum": 0 },
+        "application": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Application as the user sees it: 'Webmail', 'GitHub', 'Travel portal', 'Excel', ..."
+        },
+        "window_title": { "type": "string", "maxLength": 300 },
+        "url": { "type": "string", "maxLength": 2000, "description": "Full URL if a browser was used." },
+        "screen": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Name of the screen or view, e.g. 'Pull request - files changed'."
+        },
+        "action": {
+          "type": "string",
+          "enum": ["open", "read", "navigate", "search", "select", "type", "comment", "submit", "approve", "merge", "move", "reply", "close", "other"]
+        },
+        "description": {
+          "$ref": "#/$defs/shortText",
+          "description": "One plain sentence the employee could approve, e.g. 'Reads the diff and adds two review comments'."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string", "maxLength": 200 },
+              "value": { "type": "string", "maxLength": 500 }
+            }
+          }
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "maxLength": 50,
+                "description": "Suggested: repository, pull_request, issue, branch, person, destination, date, hotel, train, cost_center, booking_reference"
+              },
+              "value": { "type": "string", "maxLength": 200 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
