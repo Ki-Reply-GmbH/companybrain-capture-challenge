@@ -5,7 +5,8 @@ Baseline rules (all deliberately simple, all worth improving):
 - Steps shorter than min_step_s are merged into the previous one.
 - A workflow starts at a message-app step (mail, Teams, ...) once the current workflow already left the
   message app, if the app differs from the current trigger's app or there was a gap (private/idle time).
-- Descriptions are templates. A small local LLM could write real sentences and link trigger and outcome.
+- Descriptions are templates, unless a VLM described the step's key frame (step.details).
+  A small local LLM could write better sentences and link trigger and outcome.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ class Step:
     window_title: str | None
     key: str
     entities: list[dict] = field(default_factory=list)
+    details: dict = field(default_factory=dict)  # from Extractor.key_frame: screen, description, application
 
     @property
     def duration(self) -> float:
@@ -115,6 +117,7 @@ class Structurer:
         if self.steps and self.steps[-1].key == step.key and step.t_start - self.steps[-1].t_end < GAP_S:
             self.steps[-1].t_end = step.t_end
             self.steps[-1].entities.extend(step.entities)
+            self.steps[-1].details.update(step.details)
             return self.steps[-1]
         self.steps.append(step)
         return step
@@ -165,14 +168,19 @@ class Structurer:
             else:
                 action = "open"
             prev_app = s.application
+            application = s.application
+            if application == "Unknown" and s.details.get("application"):
+                application = s.details["application"]
+            screen = s.details.get("screen") or s.screen
+            description = s.details.get("description") or f"{action.capitalize()} in {application}: {screen}"
             step = {
                 "order": order,
                 "t_start": round(s.t_start, 1),
                 "t_end": round(max(s.t_end, s.t_start), 1),
-                "application": s.application[:100],
-                "screen": s.screen[:200],
+                "application": application[:100],
+                "screen": screen[:200],
                 "action": action,
-                "description": f"{action.capitalize()} in {s.application}: {s.screen}"[:500],
+                "description": description[:500],
             }
             if s.window_title:
                 step["window_title"] = s.window_title[:300]

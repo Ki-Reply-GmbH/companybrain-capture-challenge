@@ -1,29 +1,23 @@
 """Turn frames into observations: change detection, URL from the address bar, entities from text.
 
-This is the part most worth replacing: better OCR crops, a small VLM on key frames,
-UI element detection, ... Keep the Observation shape and the rest of the pipeline keeps working.
+This is the part most worth replacing. Two entry points:
+
+    observe(frame)    every captured frame: must be cheap (hash, a small OCR crop)
+    key_frame(frame)  once per step, on its last frame: the place for full-frame OCR or a VLM
+
+Keep the return shapes and the rest of the pipeline keeps working.
 """
 
 from __future__ import annotations
 
 import re
-import shutil
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from .ocr import lines_to_text, make_engine
 from .settings import Settings
 from .sources import Frame
-
-try:
-    import pytesseract
-
-    _WIN_TESSERACT = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
-    if shutil.which("tesseract") is None and _WIN_TESSERACT.exists():
-        pytesseract.pytesseract.tesseract_cmd = str(_WIN_TESSERACT)
-except ImportError:  # OCR is optional
-    pytesseract = None
 
 _URL = re.compile(
     r"(?:https?://)?(?:www\.)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:/[^\s\"'<>|]*)?)", re.I
@@ -61,12 +55,6 @@ def dhash(image: Image.Image, size: int) -> int:
     return bits
 
 
-def _ocr(image: Image.Image, psm: int = 6) -> str:
-    if pytesseract is None:
-        return ""
-    return pytesseract.image_to_string(ImageOps.grayscale(image), config=f"--psm {psm}")
-
-
 def find_url(text: str) -> str | None:
     for match in _URL.finditer(text):
         candidate = match.group(1).rstrip(".,;:)")
@@ -90,6 +78,12 @@ def find_entities(text: str) -> list[dict]:
 class Extractor:
     def __init__(self, settings: Settings):
         self.s = settings
+        self.ocr = make_engine(settings)          # loaded once, before Record (warm-up)
+        self.vlm = None
+        if settings.vlm_enabled:
+            from .vlm import LocalVLM
+
+            self.vlm = LocalVLM(settings)
         self._last_hash: int | None = None
         self._last_top_hash: int | None = None
         self._last_ocr_t: float = float("-inf")
@@ -111,8 +105,8 @@ class Extractor:
 
         # Only OCR when something changed (or now and then): the main CPU saver of this baseline.
         stale = frame.t - self._last_ocr_t >= self.s.refresh_s
-        if self.s.ocr_enabled and (changed or stale or key != self._last_key):
-            self._last_top = " ".join(_ocr(top, psm=6).split())
+        if changed or stale or key != self._last_key:
+            self._last_top = " ".join(lines_to_text(self.ocr.read(top)).split())
             self._last_url = find_url(self._last_top)
             self._last_ocr_t = frame.t
         self._last_key = key
@@ -122,7 +116,21 @@ class Extractor:
             url=self._last_url, top_text=self._last_top, changed=changed,
         )
 
-    def entities_from_frame(self, frame: Frame) -> list[dict]:
-        if not (self.s.ocr_enabled and self.s.full_ocr_on_step_end):
-            return []
-        return find_entities(_ocr(frame.image, psm=3))
+    def key_frame(self, frame: Frame) -> dict:
+        """Details for a step, from its last frame. Keys: entities, and with a VLM: screen, action, description."""
+        details: dict = {}
+        if self.s.full_ocr_on_step_end:
+            details["entities"] = find_entities(lines_to_text(self.ocr.read(frame.image)))
+        if self.vlm is not None:
+            details.update(self.vlm.describe(frame.image))
+        return details
+
+    def forget(self) -> None:
+        """Drop everything cached from earlier frames (called after a private frame)."""
+        self._last_hash = self._last_top_hash = self._last_key = self._last_url = None
+        self._last_top = ""
+        self._last_ocr_t = float("-inf")
+
+    def close(self) -> None:
+        if self.vlm is not None:
+            self.vlm.close()

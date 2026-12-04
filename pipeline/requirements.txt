@@ -1,7 +1,0 @@
-# Baseline pipeline. Also install the Tesseract binary:
-#   Windows: https://github.com/UB-Mannheim/tesseract/wiki (default path is picked up automatically)
-#   macOS:   brew install tesseract      Linux: apt install tesseract-ocr
-mss>=9
-pillow>=10
-psutil>=5.9
-pytesseract>=0.3.10

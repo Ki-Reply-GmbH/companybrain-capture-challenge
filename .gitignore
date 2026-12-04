@@ -4,7 +4,9 @@ __pycache__/
 .venv/
 output/
 control/
-frames/
+runs/
 recordings/
-neo4j/data/
-neo4j/logs/
+frames/
+models/
+graph/data/
+graph/logs/

@@ -1,4 +1,4 @@
-# Local Neo4j for development. Start with:  docker compose -f neo4j/docker-compose.yml up -d
+# Local Neo4j, optional (see graph/README.md). Start with:  docker compose -f graph/docker-compose.yml up -d
 # Browser: http://localhost:7474  (user neo4j, password from NEO4J_PASSWORD, default "companybrain")
 services:
   neo4j:

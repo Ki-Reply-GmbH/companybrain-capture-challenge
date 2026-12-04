@@ -1,7 +1,9 @@
-"""Where frames come from: the live screen, or a folder of frames extracted from a recording."""
+"""Where frames come from: the live screen, or a recording (tools/record.py or any folder of frames)."""
 
 from __future__ import annotations
 
+import bisect
+import json
 import platform
 import subprocess
 import time
@@ -97,27 +99,54 @@ class ScreenSource:
         return Frame(t=time.time() - self._t0, image=image, window_title=title, process=process)
 
 
-class FolderSource:
-    """Replay frames from a folder, e.g. made with: ffmpeg -i session.mp4 -vf fps=1 frames/%06d.png
+class RecordingSource:
+    """Replay a recording instead of the live screen.
 
-    Frame i gets the timestamp i / fps. Window title and process are unknown in replay,
-    so the pipeline falls back to what it can read on screen.
+    A recording is a folder from tools/record.py: frames plus meta.jsonl, one line per frame with
+    t (seconds since Record), file, window_title, process. Any plain folder of frames works too
+    (e.g. ffmpeg -i session.mp4 -vf fps=1 frames/%06d.png); then t = i / fps and window titles are unknown.
+
+    Two ways to use it:
+        for frame in source: ...   as fast as possible, to iterate on extraction quality
+        source.grab()              the frame "on screen" right now, to simulate a live session in real time
     """
 
-    def __init__(self, folder: Path, fps: float, every_n: int = 1):
-        self.paths = sorted(p for p in folder.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg"})
-        if not self.paths:
+    def __init__(self, folder: Path, fps: float = 1.0, every_n: int = 1, t0: float | None = None):
+        folder = Path(folder)
+        meta = folder / "meta.jsonl"
+        if meta.exists():
+            lines = meta.read_text(encoding="utf-8").splitlines()
+            self.entries = [json.loads(line) for line in lines if line.strip()]
+        else:
+            paths = sorted(p for p in folder.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg"})
+            self.entries = [{"t": i / fps, "file": p.name} for i, p in enumerate(paths)]
+        if not self.entries:
             raise SystemExit(f"no frames found in {folder}")
-        self.fps = fps
+        self.folder = folder
         self.every_n = max(1, every_n)
+        self._t0 = t0
+        self._times = [float(e["t"]) for e in self.entries]
+        self._cached: tuple[str | None, Image.Image | None] = (None, None)
+
+    def _frame(self, entry: dict, t: float) -> Frame:
+        name = entry["file"]
+        if self._cached[0] != name:  # recordings may point several entries at the same file
+            with Image.open(self.folder / name) as img:
+                self._cached = (name, img.convert("RGB"))
+        return Frame(t=t, image=self._cached[1], window_title=entry.get("window_title"), process=entry.get("process"))
 
     def __iter__(self) -> Iterator[Frame]:
-        for i, path in enumerate(self.paths):
-            if i % self.every_n:
-                continue
-            with Image.open(path) as img:
-                yield Frame(t=i / self.fps, image=img.convert("RGB"), window_title=None, process=None)
+        for i, entry in enumerate(self.entries):
+            if i % self.every_n == 0:
+                yield self._frame(entry, float(entry["t"]))
+
+    def grab(self) -> Frame:
+        elapsed = time.time() - (self._t0 or time.time())
+        i = max(0, bisect.bisect_right(self._times, elapsed) - 1)
+        return self._frame(self.entries[i], elapsed)
 
     @property
     def duration(self) -> float:
-        return len(self.paths) / self.fps
+        n = len(self._times)
+        step = (self._times[-1] - self._times[0]) / (n - 1) if n > 1 else 1.0
+        return self._times[-1] + step

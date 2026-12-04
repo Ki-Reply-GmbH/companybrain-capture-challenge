@@ -1,6 +1,6 @@
 """Turn a validated workflow.json into row batches for the Neo4j graph model.
 
-Graph model (see docs/GRAPH_MODEL.md):
+Graph model (see graph/README.md):
 
     (:Session)<-[:IN_SESSION]-(:Workflow)-[:TRIGGERED_BY]->(:Trigger)
     (:Workflow)-[:HAS_STEP {order}]->(:Step)-[:NEXT]->(:Step)

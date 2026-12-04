@@ -13,8 +13,9 @@ A folder (or a Git repo) that we copy to the reference laptop, containing:
 
 - `run.bat` (or `run.ps1`): **one** command that starts your whole pipeline, including any model server.
   The `run.bat` in this repo starts the baseline; point it at your own pipeline.
-- Everything it needs offline: models, binaries, Python environment or an installer script that we
-  run before your slot (`install.bat` / `install.ps1`, may use the network).
+- Everything it needs offline: models, binaries, Python environment, or an installer script that we
+  run before your slot (`install.bat` / `install.ps1`, may use the network; `run.bat` may not).
+  Download models in `install.bat` (e.g. `python tools\fetch_model.py <model>`), never at run time.
 - `README.md`: your configuration in a few lines (capture policy, models, scheduling).
 
 ## The sequence
@@ -38,23 +39,26 @@ model server) from start to exit.
 
 ## Testing it yourself
 
-Simulate the runner with the helper in this repo:
+`tools/runner.py` does all of the above on your laptop and measures the same things:
 
-```bat
-set CB_CONTROL_DIR=%CD%\control
-set CB_OUTPUT_DIR=%CD%\output
-start "" run.bat
-python tools\session_signal.py start
-rem ... work on the laptop ...
-python tools\session_signal.py end
+```bash
+python tools/runner.py                                # live: Enter = Record, Enter = Stop
+python tools/runner.py --duration 1200                # live, Stop after 20 minutes
+python tools/runner.py --replay recordings/review-01  # a recording played back in real time
 ```
 
-Then check and load the result:
+It starts `run.bat` (or `--cmd "<your command>"`), sets `CB_CONTROL_DIR` and `CB_OUTPUT_DIR` to a fresh
+`runs\<time>\` folder, sends Record and Stop, stops your pipeline when the lag reaches the session
+length, and reports peak RAM and average CPU of your process tree, the lag after Stop and any outbound
+connections. `runs\<time>\profile.csv` has RAM and CPU every 0.5 s for your resource chart.
+With `--replay` it also sets `CB_REPLAY_DIR`, which the baseline uses in place of the screen; if you
+write your own pipeline, supporting it is optional but handy.
 
-```bat
-python -m companybrain.validate output\workflow.json
-python -m companybrain.ingest output\workflow.json
-```
+To drive the signals by hand instead: start `run.bat` with both variables set, then
+`python tools\session_signal.py start` and later `python tools\session_signal.py end`.
+
+Your laptop is not the reference laptop: absolute numbers will differ, relative changes are what
+you are after. Test on Windows at least once, ideally on one of our test slots.
 
 ## Allowed inputs
 

@@ -74,12 +74,21 @@ can test your filter, but expect different apps and content in the final.
 
 ## Recording your own sessions
 
-- Record the full screen at 1920×1080, for example with OBS. A recording lets you replay the same
-  session against different pipeline configurations.
+```bash
+python tools/record.py recordings/review-01        # perform the workflow, then Ctrl+C
+python -m pipeline --replay recordings/review-01   # replay it against your pipeline as often as you like
+```
+
+- `tools/record.py` saves frames plus the active window title and process name, exactly what your
+  pipeline sees live. A screen video (e.g. from OBS) works too: `ffmpeg -i session.mp4 -vf fps=1 frames/%06d.png`,
+  then `--replay frames`, but window titles are lost.
+- Record at 1920×1080 with the browser at 100% zoom, like the reference laptop.
+- Put text from your private segments into `recordings/<name>/private_strings.txt` (one string per line).
+  `tools/runner.py` and `companybrain.show --private` then tell you if any of it leaks.
 - Keep a short notes file next to each recording: when each step started, which URL, which values.
   That is your own reference to check what your pipeline found.
 - Record at least one long session (20–30 minutes) with both workflows, private segments and some
   idle time. That is what the final looks like.
 - Invent a third workflow of the same class and record it too. The final contains one you have not seen.
-- Remember the final runs **live**, not from a video: test your pipeline at least once while
-  someone actually works on the laptop.
+- Remember the final runs **live**, not from a recording: test your pipeline at least once with
+  `python tools/runner.py` while someone actually works on the laptop.

@@ -20,9 +20,15 @@ class Settings:
     refresh_s: float = 10.0
     """Re-read the top bar at least this often, even if nothing seemed to change."""
 
-    # --- extraction ----------------------------------------------------------
-    ocr_enabled: bool = True
-    """Use Tesseract via pytesseract. Without it, only window titles are used."""
+    # --- text extraction (OCR) -----------------------------------------------
+    ocr_engine: str = "rapidocr"
+    """'rapidocr' (default, pip only), 'tesseract' (needs the binary) or 'none' (window titles only)."""
+
+    ocr_threads: int = 2
+    """CPU threads for OCR inference. Fewer threads = lower CPU peaks, slower OCR."""
+
+    ocr_max_side: int = 1280
+    """RapidOCR: longest image side for text detection. Smaller = less RAM and faster, misses small text."""
 
     address_bar_fraction: float = 0.11
     """Top part of the screen OCR'd for the URL (browser tabs + address bar at 1080p)."""
@@ -30,13 +36,29 @@ class Settings:
     full_ocr_on_step_end: bool = True
     """OCR the whole last frame of each step once, to find entities (#42, dates, ...)."""
 
+    # --- screen understanding with a local VLM (optional) ----------------------
+    vlm_enabled: bool = False
+    """Describe the last frame of each step with a small vision-language model. See docs/MODELS.md."""
+
+    vlm_model: str = "smolvlm-256m"
+    """Folder under models/ with the .gguf files, as downloaded by tools/fetch_model.py."""
+
+    vlm_threads: int = 2
+    """CPU threads for the model server."""
+
+    vlm_max_side: int = 896
+    """Key frames are downscaled to this longest side before they go to the model."""
+
+    vlm_port: int = 0
+    """Local port of the model server (127.0.0.1 only). 0 = pick a free one."""
+
     # --- privacy -------------------------------------------------------------
     private_keywords: tuple[str, ...] = (
         "whatsapp", "telegram", "signal", "instagram", "facebook", "tinder",
         "banking", "online-banking", "sparkasse", "volksbank", "comdirect", "ing.de", "dkb", "n26",
         "paypal", "private", "privat", "gmail.com", "web.de", "gmx",
     )
-    """A frame whose window title, process or URL contains one of these is dropped before any OCR."""
+    """A frame whose window title, process or address bar contains one of these is dropped."""
 
     # --- structuring ---------------------------------------------------------
     min_step_s: float = 3.0

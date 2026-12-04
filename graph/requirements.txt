@@ -1,0 +1,3 @@
+# Optional: only needed to load workflow.json into your own Neo4j and search it.
+neo4j>=5.28,<7
+jsonschema>=4.21

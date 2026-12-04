@@ -1,3 +1,9 @@
-# Starter kit only (validation, ingestion, search). Your capture pipeline brings its own dependencies.
-neo4j>=5.28,<7
-jsonschema>=4.21
+# Baseline pipeline + dev tools. Pure pip: no system packages, models for OCR ship inside the wheels.
+# The Neo4j part is optional and has its own file: graph/requirements.txt
+mss>=9            # screen capture
+pillow>=10.1      # images
+numpy>=1.24
+psutil>=5.9       # active window process, resource metering in tools/runner.py
+onnxruntime>=1.17 # CPU inference for RapidOCR (and your own ONNX models)
+rapidocr>=3.0     # PaddleOCR models on ONNX Runtime, offline
+jsonschema>=4.21  # output validation
